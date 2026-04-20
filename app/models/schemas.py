@@ -20,4 +20,5 @@ class WorkflowResponse(BaseModel):
     result: Optional[str] = None
     review: Optional[str] = None
     approved: Optional[bool] = None
+    retry_count: Optional[int] = 0
     error: Optional[str] = None
