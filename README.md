@@ -21,6 +21,21 @@ All inference runs locally via [Ollama](https://ollama.com) (Llama 3).
 
 ---
 
+## User Interface
+
+The system includes a lightweight browser-based UI for interacting with the workflow in real time.
+
+- Submit tasks directly from the browser  
+- View planner output as structured steps  
+- Watch execution stream token-by-token  
+- See final review and approval status  
+
+Access it at:
+
+http://localhost:8000/ui
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -32,6 +47,7 @@ All inference runs locally via [Ollama](https://ollama.com) (Llama 3).
 | State persistence | SQLite |
 | Data validation | Pydantic v2 |
 | Server | Uvicorn |
+| Real-time communication | WebSockets |
 
 ---
 
@@ -41,7 +57,7 @@ All inference runs locally via [Ollama](https://ollama.com) (Llama 3).
 Client
   │
   ▼
-FastAPI  ──────────────────────────────────────────────┐
+FastAPI (REST + WebSocket server)  ────────────────────┐
   │                                                    │
   ▼                                                    ▼
 LangGraph Workflow                                   SQLite
@@ -54,6 +70,30 @@ LangGraph Workflow                                   SQLite
 ```
 
 The orchestration graph is built with LangGraph's `StateGraph`. Each node receives the full workflow state, performs its work, and returns an updated state. If any node encounters a failure, the error is captured in state and propagated cleanly to the API response — no uncaught exceptions reaching the client.
+
+---
+
+## Real-Time Execution
+
+The system uses WebSockets to stream execution events to the UI in real time:
+
+- Stage updates (planner → executor → reviewer)  
+- Structured plan output  
+- Token-level streaming during execution  
+- Final review and approval
+
+### Demo
+
+▶️<a href= "https://drive.google.com/file/d/1tNwfxAOQ7zQAV3BYBKLERIS-iJCoh3Il/view?usp=drive_link"> Watch here </a>
+
+Example event flow:
+
+```json
+{ "type": "status", "stage": "planner" }
+{ "type": "plan", "data": [...] }
+{ "type": "token", "data": "partial output..." }
+{ "type": "complete", "approved": true }
+```
 
 ---
 
@@ -158,6 +198,8 @@ curl http://localhost:8000/workflows
 | `running` | Agents are actively processing |
 | `completed` | All three agents finished without error |
 | `failed` | One or more agents encountered an unrecoverable error |
+| GET | /ui | Browser-based workflow interface |
+| WS  | /workflow/stream | Real-time token streaming via WebSocket |
 
 ---
 
@@ -177,6 +219,8 @@ multi-agent-workflow/
 │   ├── storage/
 │   │   └── database.py
 │   └── main.py
+├── frontend/
+│   ├── index.html
 ├── requirements.txt
 └── README.md
 ```
